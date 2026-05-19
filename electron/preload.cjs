@@ -4,8 +4,10 @@ async function invoke(channel, payload) {
   return ipcRenderer.invoke(channel, payload);
 }
 
-contextBridge.exposeInMainWorld('api', {
+const apiBridge = {
   authLogin: (payload) => invoke('auth:login', payload),
+  authSession: () => invoke('auth:session'),
+  authLogout: () => invoke('auth:logout'),
   getSettings: () => invoke('settings:get'),
   updateSettings: (payload) => invoke('settings:update', payload),
   getDashboard: () => invoke('dashboard:get'),
@@ -20,6 +22,7 @@ contextBridge.exposeInMainWorld('api', {
   listOutgoing: () => invoke('outgoing:list'),
   createOutgoing: (payload) => invoke('outgoing:create', payload),
   deleteOutgoing: (payload) => invoke('outgoing:delete', payload),
+  nextPON: (partyId) => invoke('pon:next', partyId),
   getBalance: (payload) => invoke('balance:list', payload),
   searchStock: (payload) => invoke('search:query', payload),
   getReportsSummary: (payload) => invoke('reports:summary', payload),
@@ -28,11 +31,13 @@ contextBridge.exposeInMainWorld('api', {
   restoreBackup: (payload) => invoke('backups:restore', payload),
   pickBackupFile: () => invoke('backups:pickFile'),
   openBackupFolder: () => invoke('backups:openFolder')
-});
+};
+
+contextBridge.exposeInMainWorld('api', apiBridge);
 
 // Debug helper: log that preload ran and what methods were exposed.
 try {
-  const exposed = typeof globalThis !== 'undefined' ? (globalThis.api ? Object.keys(globalThis.api) : []) : [];
+  const exposed = Object.keys(apiBridge);
   console.log('preload: exposed api methods ->', exposed);
 } catch (err) {
   console.log('preload: error while logging exposed methods', err);
